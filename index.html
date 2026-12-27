@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ماجراجویی پیوند واژه‌ها</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap');
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Vazirmatn,Tahoma,sans-serif;color:#28334a;background:linear-gradient(135deg,#dff4ef,#fdf0d8 55%,#f8dfeb);display:grid;place-items:center;padding:18px}
+.app{width:min(980px,100%);background:#fffaf0f2;border:4px solid white;border-radius:32px;box-shadow:0 18px 55px #42516a24;padding:clamp(18px,4vw,36px)}
+.screen{display:none}
+.screen.active{display:block}
+h1{font-size:clamp(26px,5vw,42px);margin:0 0 8px}
+h2{font-size:clamp(22px,4vw,30px)}
+.sub{color:#66728a;font-size:17px}
+.hero{display:grid;grid-template-columns:minmax(190px,.8fr) 1.2fr;gap:22px;align-items:center}
+.avatar{width:100%;max-width:310px;display:block;margin:auto;border-radius:24px;object-fit:contain}
+.panel{background:white;border:2px solid #f1e4d1;border-radius:24px;padding:24px}
+input{width:100%;padding:16px;border:2px solid #d6dfeb;border-radius:16px;font:inherit;font-size:18px;margin:12px 0}
+button{font:inherit;font-weight:800;border:0;border-radius:17px;padding:14px 24px;cursor:pointer;background:#477dbb;color:white;box-shadow:0 5px 0 #315d91}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #315d91}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#f2c56d;color:#57421b;box-shadow:0 5px 0 #d39e3d}
+.top{display:flex;justify-content:space-between;gap:12px;margin-bottom:20px}
+.progress{height:12px;background:#e8eaf0;border-radius:99px;overflow:hidden;margin:12px 0 24px}
+.bar{height:100%;background:#56b58b;width:0;transition:.3s}
+.word{font-size:clamp(30px,7vw,48px);font-weight:900;text-align:center;padding:24px 12px;background:#fff2d6;border-radius:22px;margin:18px 0}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.answers button{background:white;color:#34425a;border:2px solid #d9e3ee;box-shadow:0 4px 0 #d9e3ee;font-size:18px}
+.feedback{min-height:42px;text-align:center;font-size:19px;font-weight:800;margin:18px 0 6px}
+.good{color:#278456}
+.bad{color:#bf5252}
+.score{font-size:38px;font-weight:900;color:#347eae}
+.report{width:100%;border-collapse:collapse;margin:15px 0}
+.report td,.report th{padding:10px;border-bottom:1px solid #eee;text-align:right}
+@media(max-width:680px){
+.hero{grid-template-columns:1fr}
+.avatar{max-width:220px}
+.answers{grid-template-columns:1fr}
+.top{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<main class="app">
+
+<section id="welcome" class="screen active">
+<div class="hero">
+<img class="avatar" src="assets/character.png" alt="شخصیت پسر بازی">
+<div>
+<h1>ماجراجویی پیوند واژه‌ها</h1>
+<p class="sub">با دوست کوچولوی عینکی‌ات همراه شو و راز پیوند کلمه‌ها را پیدا کن!</p>
+<div class="panel">
+<label for="student">نام دانش‌آموز</label>
+<input id="student" maxlength="30" placeholder="نامت را اینجا بنویس">
+<button id="start">شروع بازی</button>
+</div>
+</div>
+</div>
+</section>
+
+<section id="game" class="screen">
+<div class="top">
+<strong id="hello"></strong>
+<strong id="step"></strong>
+</div>
+<div class="progress"><div id="bar" class="bar"></div></div>
+<p class="sub">نوع پیوند میان واژه‌ها را انتخاب کن:</p>
+<div id="word" class="word"></div>
+<div class="answers">
+<button data-answer="ezafe">کسرهٔ اضافه (ـِـ)</button>
+<button data-answer="ya">یِ میانجی (ی)</button>
+</div>
+<div id="feedback" class="feedback" aria-live="polite"></div>
+<div style="text-align:center">
+<button id="next" class="secondary" hidden>مرحلهٔ بعد</button>
+</div>
+</section>
+
+<section id="finish" class="screen">
+<div style="text-align:center">
+<h1>آفرین، ماجراجو!</h1>
+<p id="studentResult" class="sub"></p>
+<div class="score" id="score"></div>
+<h2>کارنامهٔ بازی</h2>
+</div>
+<table class="report">
+<thead>
+<tr><th>عبارت</th><th>پاسخ شما</th><th>نتیجه</th></tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+<div style="text-align:center">
+<button id="again">بازی دوباره</button>
+</div>
+</section>
+
+</main>
+
+<script>
+const questions=[
+{w:'روی آب',a:'ezafe'},
+{w:'بوی یاس',a:'ezafe'},
+{w:'سبد توت',a:'ezafe'},
+{w:'میز تمیز',a:'ezafe'},
+{w:'دست مادر',a:'ezafe'},
+{w:'سوی دریا',a:'ezafe'},
+{w:'بابای آزاده',a:'ya'},
+{w:'دوست آرزو',a:'ezafe'},
+{w:'مداد آبی من',a:'ezafe'}
+];
+
+let index=0,answers=[],student='';
+
+const $=id=>document.getElementById(id);
+
+function screen(id){
+document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+$(id).classList.add('active');
+}
+
+function speak(t){
+if('speechSynthesis' in window){
+speechSynthesis.cancel();
+let u=new SpeechSynthesisUtterance(t);
+u.lang='fa-IR';
+u.rate=.88;
+speechSynthesis.speak(u);
+}
+}
+
+function sound(ok){
+try{
+const c=new(window.AudioContext||window.webkitAudioContext)();
+
+if(ok){
+// صدای تشویق
+[660,880,1046].forEach((f,i)=>{
+let o=c.createOscillator(),g=c.createGain();
+o.connect(g);
+g.connect(c.destination);
+o.frequency.value=f;
+g.gain.setValueAtTime(.0001,c.currentTime+i*.11);
+g.gain.exponentialRampToValueAtTime(.12,c.currentTime+i*.11+.02);
+g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+i*.11+.18);
+o.start(c.currentTime+i*.11);
+o.stop(c.currentTime+i*.11+.19);
+});
+
+// صدای کوتاه شبیه دست زدن
+for(let i=0;i<3;i++){
+let n=c.createBufferSource();
+let b=c.createBuffer(1,c.sampleRate*.07,c.sampleRate);
+let d=b.getChannelData(0);
+
+for(let j=0;j<d.length;j++){
+d[j]=(Math.random()*2-1)*Math.pow(1-j/d.length,3);
+}
+
+n.buffer=b;
+let g=c.createGain();
+g.gain.value=.18;
+n.connect(g);
+g.connect(c.destination);
+n.start(c.currentTime+i*.13);
+}
+
+}else{
+let o=c.createOscillator(),g=c.createGain();
+o.connect(g);
+g.connect(c.destination);
+o.frequency.value=185;
+o.type='triangle';
+g.gain.setValueAtTime(.12,c.currentTime);
+g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.42);
+o.start();
+o.stop(c.currentTime+.43);
+}
+
+}catch(e){}
+}
+
+function render(){
+let q=questions[index];
+
+$('step').textContent='مرحله '+(index+1)+' از '+questions.length;
+$('bar').style.width=(index/questions.length*100)+'%';
+$('word').textContent=q.w;
+$('feedback').textContent='';
+$('feedback').className='feedback';
+$('next').hidden=true;
+
+document.querySelectorAll('[data-answer]').forEach(b=>b.disabled=false);
+}
+
+$('start').onclick=()=>{
+student=$('student').value.trim();
+
+if(!student){
+$('student').focus();
+return;
+}
+
+$('hello').textContent='آفرین '+student+'!';
+index=0;
+answers=[];
+screen('game');
+render();
+};
+
+document.querySelectorAll('[data-answer]').forEach(b=>{
+b.onclick=()=>{
+if(answers[index])return;
+
+let ok=b.dataset.answer===questions[index].a;
+
+answers[index]={
+choice:b.dataset.answer,
+ok:ok
+};
+
+sound(ok);
+
+if(ok){
+$('feedback').textContent='آفرین! پاسخ درست است 👏';
+$('feedback').classList.add('good');
+}else{
+$('feedback').textContent='دوباره با دقت انجام بده';
+$('feedback').classList.add('bad');
+speak('دوباره با دقت انجام بده');
+}
+
+document.querySelectorAll('[data-answer]').forEach(x=>x.disabled=true);
+$('next').hidden=false;
+};
+});
+
+$('next').onclick=()=>{
+index++;
+
+if(index<questions.length){
+render();
+}else{
+finish();
+}
+};
+
+function finish(){
+screen('finish');
+
+let n=answers.filter(x=>x.ok).length;
+
+$('studentResult').textContent='کارنامهٔ '+student;
+$('score').textContent=n+' از '+questions.length+' پاسخ درست';
+
+$('rows').innerHTML=questions.map((q,i)=>
+'<tr>'+
+'<td>'+q.w+'</td>'+
+'<td>'+(answers[i].choice==='ya'?'یِ میانجی':'کسرهٔ اضافه')+'</td>'+
+'<td>'+(answers[i].ok?'درست ✓':'نیاز به تمرین')+'</td>'+
+'</tr>'
+).join('');
+}
+
+$('again').onclick=()=>{
+screen('welcome');
+};
+</script>
+</body>
+</html>
